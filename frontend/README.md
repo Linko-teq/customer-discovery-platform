@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Customer Discovery Survey Frontend
 
-## Getting Started
+A mobile-friendly Next.js survey for researching how engineering teams reconstruct CAD and BIM deliverables from historical drawings.
 
-First, run the development server:
+## Included
+
+- Research landing page
+- Four-step survey with progress indicator
+- Client-side and server-side validation
+- Optional email and contact consent
+- Supabase REST submission route
+- Privacy notice and thank-you page
+- No respondent login required
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project.
+2. Open the SQL Editor.
+3. Run `../docs/supabase-survey-setup.sql`.
+4. Copy the Project URL and anonymous public key into `.env.local`:
 
-## Learn More
+```env
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+```
 
-To learn more about Next.js, take a look at the following resources:
+The database policy permits anonymous inserts only. It does not permit anonymous reading, updating or deleting of survey responses.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Vercel deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Set the project Root Directory to `frontend` and add the same two environment variables in Vercel Project Settings. Redeploy after adding or changing variables.
 
-## Deploy on Vercel
+## Security notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Never commit `.env.local`.
+- Never expose a Supabase service-role key in the browser or repository.
+- View responses through the restricted Supabase dashboard until an authenticated admin dashboard is created.
+- Do not request confidential client or project information in the survey.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Checks
+
+```bash
+npm run lint
+npm run build
+```
