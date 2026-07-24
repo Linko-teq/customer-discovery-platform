@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 
 const disciplines = ["Architecture", "Structural Engineering", "Civil Engineering", "Mechanical Engineering", "Electrical Engineering", "Other"];
 const sectors = ["Residential", "Commercial", "Institutional / Public", "Industrial", "Mining", "Oil & Gas", "Transportation", "Nuclear", "Utilities / Infrastructure", "Other"];
@@ -43,6 +43,10 @@ export default function SurveyPage() {
   const taskOptions = useMemo(() => disciplineTasks[discipline] ?? disciplineTasks.Other, [discipline]);
   const transferOptions = useMemo(() => transferNeeds[discipline] ?? transferNeeds.Other, [discipline]);
   const showVendor = ["Architecture", "Mechanical Engineering", "Electrical Engineering"].includes(discipline);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
 
   const questions: ReactNode[] = [
     <Question title="What is your current role or job title?"><input name="jobTitle" required className={inputClass} placeholder="e.g., Senior Structural Engineer, Architect, BIM Coordinator" /></Question>,
@@ -99,5 +103,27 @@ export default function SurveyPage() {
 
   const progress = Math.round(((step + 1) / questions.length) * 100);
 
-  return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900"><div className="mx-auto max-w-4xl"><header className="mb-6"><p className="text-sm font-semibold text-blue-600">Question {step + 1} of {questions.length}</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} /></div></header><form onSubmit={submit}>{questions.map((q, i) => <div key={i} className={i === step ? "block" : "hidden"}>{q}</div>)}<div className="mt-6 flex items-center justify-between"><button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>{step < questions.length - 1 ? <button type="button" onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))} className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button> : <button type="submit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>}</div></form></div></main>;
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8 pb-40 text-slate-900">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-6">
+          <p className="text-sm font-semibold text-blue-600">Question {step + 1} of {questions.length}</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} /></div>
+        </header>
+        <form onSubmit={submit}>
+          {questions.map((q, i) => <div key={i} className={i === step ? "block" : "hidden"}>{q}</div>)}
+          <div className="sticky bottom-4 z-20 mt-6 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
+              {step < questions.length - 1 ? (
+                <button type="button" onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
+              ) : (
+                <button type="submit" className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>
+              )}
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  );
 }
