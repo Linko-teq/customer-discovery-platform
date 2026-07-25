@@ -2,19 +2,246 @@
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 
-const disciplines = ["Architecture", "Structural Engineering", "Civil Engineering", "Mechanical Engineering", "Electrical Engineering", "Other"];
-const sectors = ["Residential", "Commercial", "Institutional / Public", "Industrial", "Mining", "Oil & Gas", "Transportation", "Nuclear", "Utilities / Infrastructure", "Other"];
-const projectStages = ["Feasibility / due diligence", "Concept design", "Schematic design", "Design development", "Detailed design", "Construction documents", "Tender / procurement support", "Construction support / field changes", "Renovation / retrofit", "As-built documentation", "Asset operations / maintenance"];
-const existingFormats = ["Scanned PDF", "Born-digital PDF", "JPG / PNG / TIFF images", "DWG / DXF", "Revit / RVT", "IFC", "MicroStation / DGN", "Paper drawings only", "Point cloud / laser scan", "Other"];
-const vendorSources = ["PDF catalog or data sheet", "Shop drawing", "Excel or equipment schedule", "DWG / DXF", "Revit family / BIM object", "IFC model", "Manufacturer website or portal", "Email attachments", "Other"];
+const disciplines = [
+  "Architecture",
+  "Structural Engineering",
+  "Civil Engineering",
+  "Mechanical Engineering",
+  "Electrical Engineering",
+  "Project Team (Project Coordinator / Project Manager)",
+  "Project Engineer (Safety Engineer)",
+  "Process Engineering",
+  "Architectural Drafter",
+  "Structural Drafter",
+  "Civil Drafter",
+  "Mechanical Drafter",
+  "Electrical Drafter",
+  "Other",
+];
+
+const sectors = [
+  "Residential",
+  "Commercial",
+  "Institutional / Public",
+  "Industrial",
+  "Mining",
+  "Oil & Gas",
+  "Transportation",
+  "Nuclear",
+  "Utilities / Infrastructure",
+  "Other",
+];
+
+const projectStages = [
+  "Feasibility / due diligence",
+  "Concept design",
+  "Schematic design",
+  "Design development",
+  "Detailed design",
+  "Construction documents",
+  "Tender / procurement support",
+  "Construction support / field changes",
+  "Renovation / retrofit",
+  "As-built documentation",
+  "Asset operations / maintenance",
+];
+
+const existingFormats = [
+  "Scanned PDF",
+  "Born-digital PDF",
+  "JPG / PNG / TIFF images",
+  "DWG / DXF",
+  "Revit / RVT",
+  "IFC",
+  "MicroStation / DGN",
+  "Paper drawings only",
+  "Point cloud / laser scan",
+  "Other",
+];
+
+const vendorSources = [
+  "PDF catalog or data sheet",
+  "Shop drawing",
+  "Excel or equipment schedule",
+  "DWG / DXF",
+  "Revit family / BIM object",
+  "IFC model",
+  "Manufacturer website or portal",
+  "Email attachments",
+  "Other",
+];
+
+const automationBarriers = [
+  "Poor, incomplete, or inconsistent source information",
+  "Lack of drawing or data standards",
+  "Too much variation between projects",
+  "Accuracy and reliability concerns",
+  "Professional liability or regulatory concerns",
+  "Need for engineering judgment",
+  "Difficulty integrating with current software",
+  "Cybersecurity, confidentiality, or data-residency concerns",
+  "Cost or unclear return on investment",
+  "Limited staff time for training and implementation",
+  "Resistance to changing established workflows",
+  "Client or owner requirements",
+  "Lack of management or IT support",
+  "Other",
+];
 
 const disciplineTasks: Record<string, string[]> = {
-  Architecture: ["Review client and code requirements", "Review existing drawings and site information", "Recreate or clean plans in CAD/BIM", "Develop plans, elevations, sections, and reflected ceiling plans", "Document rooms, doors, windows, partitions, finishes, and circulation", "Coordinate with structural, civil, mechanical, and electrical teams", "Incorporate vendor information", "Prepare permit and construction documents", "Review shop drawings, RFIs, substitutions, and field changes", "Update record or as-built drawings"],
-  "Structural Engineering": ["Review architectural and existing structural drawings", "Review surveys, site observations, and record information", "Identify grids, columns, beams, walls, slabs, and foundations", "Reconstruct geometry in CAD/BIM or analysis software", "Estimate or verify member sizes, materials, and supports", "Create or update analytical models", "Assess loads, load paths, openings, and alterations", "Coordinate penetrations and equipment supports", "Prepare plans, details, schedules, and calculations", "Review shop drawings, RFIs, and field changes"],
-  "Civil Engineering": ["Review surveys, base mapping, geotechnical data, and utility records", "Clean legacy CAD/GIS files", "Identify property lines, contours, utilities, easements, and constraints", "Develop grading, drainage, road, earthworks, and utility layouts", "Perform takeoffs and preliminary sizing", "Coordinate with other disciplines and municipalities", "Prepare permit, tender, and construction drawings", "Review field data and as-builts", "Exchange CAD, GIS, survey, and BIM data"],
-  "Mechanical Engineering": ["Review architectural backgrounds and existing MEP drawings", "Clean existing mechanical layouts", "Identify equipment, ducts, pipes, terminals, valves, fixtures, and shafts", "Develop HVAC, plumbing, fire protection, and process layouts", "Estimate routing, loads, capacities, and pressure drops", "Coordinate penetrations, clearances, access zones, and supports", "Interpret vendor data", "Create CAD/BIM objects, schedules, tags, and metadata", "Prepare plans, schematics, schedules, and details", "Review shop drawings, RFIs, commissioning data, and record drawings"],
-  "Electrical Engineering": ["Review architectural backgrounds and existing electrical drawings", "Clean existing electrical layouts", "Identify panels, transformers, devices, lighting, cable routes, trays, and equipment", "Develop power, lighting, grounding, fire alarm, controls, and communication layouts", "Estimate loads, circuiting, voltage drop, and distribution", "Coordinate spaces, penetrations, clearances, and supports", "Interpret vendor data", "Create CAD/BIM objects, schedules, tags, and metadata", "Prepare plans, one-lines, schedules, and details", "Review shop drawings, RFIs, testing data, and record drawings"],
-  Other: ["Review existing project information", "Recreate or clean drawings/models", "Extract geometry, symbols, or data", "Coordinate information with other disciplines", "Prepare design or construction deliverables", "Review field changes and as-built information"],
+  Architecture: [
+    "Review client and code requirements",
+    "Review existing drawings and site information",
+    "Recreate or clean plans in CAD/BIM",
+    "Develop plans, elevations, sections, and reflected ceiling plans",
+    "Document rooms, doors, windows, partitions, finishes, and circulation",
+    "Coordinate with structural, civil, mechanical, and electrical teams",
+    "Incorporate vendor and manufacturer information",
+    "Prepare permit and construction documents",
+    "Review shop drawings, RFIs, substitutions, and field changes",
+    "Update record or as-built drawings",
+  ],
+  "Structural Engineering": [
+    "Review architectural and existing structural drawings",
+    "Review surveys, site observations, and record information",
+    "Identify grids, columns, beams, walls, slabs, and foundations",
+    "Reconstruct geometry in CAD/BIM or analysis software",
+    "Estimate or verify member sizes, materials, and supports",
+    "Create or update analytical models",
+    "Assess loads, load paths, openings, and alterations",
+    "Coordinate penetrations and equipment supports",
+    "Prepare plans, details, schedules, and calculations",
+    "Review shop drawings, RFIs, and field changes",
+  ],
+  "Civil Engineering": [
+    "Review surveys, base mapping, geotechnical data, and utility records",
+    "Clean legacy CAD/GIS files",
+    "Identify property lines, contours, utilities, easements, and constraints",
+    "Develop grading, drainage, road, earthworks, and utility layouts",
+    "Perform takeoffs and preliminary sizing",
+    "Coordinate with other disciplines and municipalities",
+    "Prepare permit, tender, and construction drawings",
+    "Review field data and as-builts",
+    "Exchange CAD, GIS, survey, and BIM data",
+  ],
+  "Mechanical Engineering": [
+    "Review architectural backgrounds and existing MEP drawings",
+    "Clean existing mechanical layouts",
+    "Identify equipment, ducts, pipes, terminals, valves, fixtures, and shafts",
+    "Develop HVAC, plumbing, fire-protection, and process layouts",
+    "Estimate routing, loads, capacities, and pressure drops",
+    "Coordinate penetrations, clearances, access zones, and supports",
+    "Interpret vendor data",
+    "Create CAD/BIM objects, schedules, tags, and metadata",
+    "Prepare plans, schematics, schedules, and details",
+    "Review shop drawings, RFIs, commissioning data, and record drawings",
+  ],
+  "Electrical Engineering": [
+    "Review architectural backgrounds and existing electrical drawings",
+    "Clean existing electrical layouts",
+    "Identify panels, transformers, devices, lighting, cable routes, trays, and equipment",
+    "Develop power, lighting, grounding, fire-alarm, controls, and communication layouts",
+    "Estimate loads, circuiting, voltage drop, and distribution",
+    "Coordinate spaces, penetrations, clearances, and supports",
+    "Interpret vendor data",
+    "Create CAD/BIM objects, schedules, tags, and metadata",
+    "Prepare plans, one-lines, schedules, and details",
+    "Review shop drawings, RFIs, testing data, and record drawings",
+  ],
+  "Project Team (Project Coordinator / Project Manager)": [
+    "Define scope, deliverables, schedule, and responsibilities",
+    "Coordinate information and handoffs across disciplines",
+    "Track design progress, decisions, risks, and action items",
+    "Manage client, owner, consultant, and contractor communications",
+    "Review document completeness and interdisciplinary consistency",
+    "Manage RFIs, submittals, change requests, and revisions",
+    "Coordinate meetings and issue minutes",
+    "Monitor budget, hours, milestones, and resource needs",
+    "Support quality-management and approval workflows",
+    "Maintain project records and final turnover documentation",
+  ],
+  "Project Engineer (Safety Engineer)": [
+    "Review project scope, design basis, codes, standards, and safety requirements",
+    "Coordinate technical inputs among engineering disciplines",
+    "Review drawings, calculations, specifications, and vendor documents",
+    "Track technical queries, RFIs, deviations, and design changes",
+    "Identify hazards, constructability issues, and operational risks",
+    "Review equipment layouts, access, clearances, and maintenance requirements",
+    "Participate in risk reviews, safety reviews, or design-verification meetings",
+    "Support site inspections, field changes, and commissioning",
+    "Verify that technical actions and approvals are documented",
+    "Prepare technical reports, registers, and closeout records",
+  ],
+  "Process Engineering": [
+    "Develop or review process design criteria and operating cases",
+    "Create or update process-flow diagrams and P&IDs",
+    "Perform material and energy balances",
+    "Size or specify process equipment, lines, valves, and instruments",
+    "Prepare equipment, line, valve, and instrument lists",
+    "Review vendor data and integrate it into design documents",
+    "Coordinate with mechanical, piping, electrical, controls, civil, and structural teams",
+    "Participate in HAZOP, process-safety, operability, and design reviews",
+    "Review control narratives, cause-and-effect diagrams, and operating philosophies",
+    "Support procurement, construction, commissioning, and startup",
+  ],
+  "Architectural Drafter": [
+    "Set up drawing files, templates, layers, title blocks, and references",
+    "Trace, clean, or recreate existing architectural drawings",
+    "Draft floor plans, elevations, sections, reflected ceiling plans, and details",
+    "Place and update rooms, doors, windows, partitions, finishes, and annotations",
+    "Incorporate architect markups and design revisions",
+    "Coordinate architectural backgrounds with structural and MEP drawings",
+    "Insert vendor details, schedules, and product information",
+    "Run drawing checks and prepare issue packages",
+  ],
+  "Structural Drafter": [
+    "Set up structural drawing files, layers, grids, levels, and references",
+    "Trace, clean, or recreate existing structural drawings",
+    "Draft foundations, framing plans, sections, elevations, and details",
+    "Place columns, beams, walls, slabs, openings, and reinforcement information",
+    "Create schedules, tags, dimensions, and notes",
+    "Incorporate engineer markups and model updates",
+    "Coordinate openings, supports, and interfaces with other disciplines",
+    "Run drawing checks and prepare issue packages",
+  ],
+  "Civil Drafter": [
+    "Set up survey, coordinate-system, CAD, and GIS backgrounds",
+    "Clean or recreate legacy site drawings",
+    "Draft grading, drainage, roads, utilities, earthworks, and site details",
+    "Add contours, alignments, profiles, sections, labels, and quantities",
+    "Incorporate engineer, surveyor, and municipal markups",
+    "Coordinate property, utility, and site information",
+    "Prepare permit, tender, construction, and as-built drawings",
+    "Run drawing checks and prepare issue packages",
+  ],
+  "Mechanical Drafter": [
+    "Set up mechanical drawing files, references, layers, and model backgrounds",
+    "Trace, clean, or recreate existing mechanical layouts",
+    "Draft ducts, pipes, equipment, valves, terminals, fixtures, and shafts",
+    "Create schematics, schedules, tags, dimensions, and details",
+    "Build or update CAD/BIM objects from vendor information",
+    "Incorporate engineer markups and coordination changes",
+    "Coordinate penetrations, clearances, access, and supports",
+    "Run drawing checks and prepare issue packages",
+  ],
+  "Electrical Drafter": [
+    "Set up electrical drawing files, references, layers, and model backgrounds",
+    "Trace, clean, or recreate existing electrical layouts",
+    "Draft lighting, power, fire-alarm, controls, communication, and grounding layouts",
+    "Place panels, transformers, devices, trays, cable routes, and equipment",
+    "Create one-lines, schedules, tags, dimensions, and details",
+    "Build or update CAD/BIM objects from vendor information",
+    "Incorporate engineer markups and coordination changes",
+    "Run drawing checks and prepare issue packages",
+  ],
+  Other: [
+    "Review existing project information",
+    "Recreate or clean drawings/models",
+    "Extract geometry, symbols, or data",
+    "Coordinate information with other disciplines",
+    "Prepare design or construction deliverables",
+    "Review field changes and as-built information",
+  ],
 };
 
 const transferNeeds: Record<string, string[]> = {
@@ -23,34 +250,61 @@ const transferNeeds: Record<string, string[]> = {
   "Civil Engineering": ["Survey control", "Contours", "Property lines", "Existing utilities", "Road alignments", "Drainage features", "Coordinate systems"],
   "Mechanical Engineering": ["Rooms and spaces", "Levels", "Ceilings", "Shafts", "Openings", "Equipment locations", "Structural supports", "Clearance zones"],
   "Electrical Engineering": ["Rooms and spaces", "Levels", "Ceilings", "Panels", "Equipment locations", "Cable routes", "Openings", "Structural supports"],
+  "Project Team (Project Coordinator / Project Manager)": ["Drawing and model status", "Revision history", "Design decisions", "Action items", "RFIs and submittals", "Interdisciplinary clashes", "Schedule and deliverable status"],
+  "Project Engineer (Safety Engineer)": ["Design criteria", "Equipment and layout data", "Hazards and safeguards", "Technical queries", "Open actions", "Changes and deviations", "Approval status"],
+  "Process Engineering": ["Equipment", "Process lines", "Valves", "Instruments", "P&ID symbols", "Tags", "Operating data", "Vendor metadata"],
+  "Architectural Drafter": ["Levels", "Rooms", "Doors and windows", "Walls", "Ceilings", "Finishes", "Annotations", "Vendor details"],
+  "Structural Drafter": ["Grids", "Levels", "Columns", "Beams", "Walls", "Slabs", "Openings", "Member sizes", "Annotations"],
+  "Civil Drafter": ["Survey control", "Contours", "Property lines", "Utilities", "Alignments", "Drainage", "Coordinate systems", "Annotations"],
+  "Mechanical Drafter": ["Rooms", "Levels", "Ceilings", "Shafts", "Openings", "Equipment", "Ducts", "Pipes", "Clearances", "Supports"],
+  "Electrical Drafter": ["Rooms", "Levels", "Ceilings", "Panels", "Equipment", "Devices", "Cable routes", "Openings", "Supports"],
   Other: ["Geometry", "Symbols", "Text and annotations", "Levels or grids", "Object metadata"],
 };
 
 const inputClass = "w-full rounded-xl border border-slate-300 px-4 py-3";
 
 function CheckboxGroup({ options, name }: { options: string[]; name: string }) {
-  return <div className="grid gap-2 sm:grid-cols-2">{options.map((option) => <label key={option} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700"><input type="checkbox" name={name} value={option} className="mt-1" /><span>{option}</span></label>)}</div>;
+  return (
+    <div>
+      <p className="mb-3 text-sm font-medium text-blue-700">Select all that apply.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option) => (
+          <label key={option} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
+            <input type="checkbox" name={name} value={option} className="mt-1" />
+            <span>{option}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Question({ title, children, help }: { title: string; children: ReactNode; help?: string }) {
-  return <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-10"><h2 className="text-2xl font-bold">{title}</h2>{help && <p className="mt-3 text-sm text-slate-600">{help}</p>}<div className="mt-6">{children}</div></section>;
+  return (
+    <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+      <h2 className="text-2xl font-bold">{title}</h2>
+      {help && <p className="mt-3 text-sm text-slate-600">{help}</p>}
+      <div className="mt-6">{children}</div>
+    </section>
+  );
 }
 
 export default function SurveyPage() {
   const [discipline, setDiscipline] = useState("Structural Engineering");
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+
   const taskOptions = useMemo(() => disciplineTasks[discipline] ?? disciplineTasks.Other, [discipline]);
   const transferOptions = useMemo(() => transferNeeds[discipline] ?? transferNeeds.Other, [discipline]);
-  const showVendor = ["Architecture", "Mechanical Engineering", "Electrical Engineering"].includes(discipline);
+  const showVendor = ["Architecture", "Mechanical Engineering", "Electrical Engineering", "Process Engineering", "Architectural Drafter", "Mechanical Drafter", "Electrical Drafter"].includes(discipline);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
 
   const questions: ReactNode[] = [
-    <Question title="What is your current role or job title?"><input name="jobTitle" required className={inputClass} placeholder="e.g., Senior Structural Engineer, Architect, BIM Coordinator" /></Question>,
-    <Question title="Which discipline best describes your work?"><select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className={inputClass}>{disciplines.map((d) => <option key={d}>{d}</option>)}</select></Question>,
+    <Question title="What is your current role or job title?"><input name="jobTitle" required className={inputClass} placeholder="e.g., Senior Structural Engineer, Project Manager, Process Engineer, Drafter" /></Question>,
+    <Question title="Which discipline or role best describes your work?"><select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className={inputClass}>{disciplines.map((d) => <option key={d}>{d}</option>)}</select></Question>,
     <Question title="How many years of professional experience do you have?"><select name="experience" className={inputClass}><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–20 years</option><option>More than 20 years</option></select></Question>,
     <Question title="Which project sectors have you worked in during the past 12 months?"><CheckboxGroup options={sectors} name="sectors" /></Question>,
     <Question title="Roughly what percentage of your work is in each selected sector?"><textarea name="sectorSplit" rows={5} className={inputClass} placeholder="Example: 40% commercial, 30% residential, 20% transportation, 10% other" /></Question>,
@@ -77,6 +331,7 @@ export default function SurveyPage() {
     <Question title="Have you used software, AI tools, services, or outsourcing for drawing conversion or interpretation?"><select name="usedCurrentSolution" className={inputClass}><option>No</option><option>Yes, regularly</option><option>Yes, occasionally</option><option>Tested one but stopped using it</option></select></Question>,
     <Question title="Which products or services did you use, and what worked or failed?"><textarea name="currentSolutions" rows={7} className={inputClass} placeholder="Please include product or company names when possible." /></Question>,
     <Question title="What is the biggest uncertainty or risk when starting an existing-condition project?"><textarea name="existingRisk" rows={6} className={inputClass} /></Question>,
+    <Question title="What currently prevents or slows down automation in your workflow?" help="Select all barriers that apply to your team or organization."><CheckboxGroup options={automationBarriers} name="automationBarriers" /><textarea name="automationBarrierDetails" rows={4} className={`${inputClass} mt-5`} placeholder="Please add any context or describe other barriers." /></Question>,
     <Question title="What file or model usually starts your discipline-specific design work?"><select name="startingInput" className={inputClass}>{existingFormats.map((f) => <option key={f}>{f}</option>)}</select></Question>,
     <Question title="Before starting design, what preparation is usually required?"><textarea name="inputPreparation" rows={6} className={inputClass} placeholder="Cleaning backgrounds, setting scale, recreating grids and levels, tracing geometry, checking revisions..." /></Question>,
     <Question title="Which information would be most useful to extract and transfer automatically?"><CheckboxGroup options={transferOptions} name="transferNeeds" /></Question>,
@@ -99,7 +354,16 @@ export default function SurveyPage() {
     setSubmitted(true);
   }
 
-  if (submitted) return <main className="min-h-screen bg-slate-50 px-4 py-16 text-slate-900"><div className="mx-auto max-w-2xl rounded-3xl bg-white p-10 text-center shadow-sm"><h1 className="text-3xl font-bold">Thank you</h1><p className="mt-4 text-slate-600">Your input will help us prioritize real engineering problems rather than assumptions.</p></div></main>;
+  if (submitted) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-16 text-slate-900">
+        <div className="mx-auto max-w-2xl rounded-3xl bg-white p-10 text-center shadow-sm">
+          <h1 className="text-3xl font-bold">Thank you</h1>
+          <p className="mt-4 text-slate-600">Your input will help us prioritize real engineering problems rather than assumptions.</p>
+        </div>
+      </main>
+    );
+  }
 
   const progress = Math.round(((step + 1) / questions.length) * 100);
 
@@ -108,15 +372,19 @@ export default function SurveyPage() {
       <div className="mx-auto max-w-4xl">
         <header className="mb-6">
           <p className="text-sm font-semibold text-blue-600">Question {step + 1} of {questions.length}</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} /></div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+            <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
+          </div>
         </header>
         <form onSubmit={submit}>
-          {questions.map((q, i) => <div key={i} className={i === step ? "block" : "hidden"}>{q}</div>)}
+          {questions.map((question, index) => (
+            <div key={index} className={index === step ? "block" : "hidden"}>{question}</div>
+          ))}
           <div className="sticky bottom-4 z-20 mt-6 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
             <div className="flex gap-3">
-              <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
+              <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
               {step < questions.length - 1 ? (
-                <button type="button" onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
+                <button type="button" onClick={() => setStep((current) => Math.min(questions.length - 1, current + 1))} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
               ) : (
                 <button type="submit" className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>
               )}
