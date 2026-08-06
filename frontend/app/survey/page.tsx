@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 const disciplines = [
   "Architecture",
@@ -147,10 +147,27 @@ const calculationExamples: Record<string, string> = {
 const draftingExamples = "Examples: AutoCAD, Revit, MicroStation, Civil 3D, Tekla Structures, Advance Steel, Plant 3D, SolidWorks, Archicad";
 const inputClass = "w-full rounded-xl border border-slate-300 px-4 py-3";
 
+function RequiredInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} data-required-field="true" className={`${inputClass} ${props.className ?? ""}`} />;
+}
+
+function RequiredTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} data-required-field="true" className={`${inputClass} ${props.className ?? ""}`} />;
+}
+
+function RequiredSelect({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select {...props} data-required-field="true" className={`${inputClass} ${props.className ?? ""}`}>
+      <option value="" disabled>Select from the list</option>
+      {children}
+    </select>
+  );
+}
+
 function CheckboxGroup({ options, name }: { options: string[]; name: string }) {
   return (
-    <div>
-      <p className="mb-3 text-sm font-medium text-blue-700">Select all that apply.</p>
+    <div data-required-group="true">
+      <p className="mb-3 text-sm font-medium text-blue-700">Select at least one.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => (
           <label key={option} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
@@ -165,8 +182,8 @@ function CheckboxGroup({ options, name }: { options: string[]; name: string }) {
 
 function LimitedCheckboxGroup({ options, selected, onChange }: { options: string[]; selected: string[]; onChange: (value: string) => void }) {
   return (
-    <div>
-      <p className="mb-3 text-sm font-medium text-blue-700">Select up to 3.</p>
+    <div data-required-group="true">
+      <p className="mb-3 text-sm font-medium text-blue-700">Select 1 to 3.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => {
           const checked = selected.includes(option);
@@ -174,6 +191,8 @@ function LimitedCheckboxGroup({ options, selected, onChange }: { options: string
             <label key={option} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
               <input
                 type="checkbox"
+                name="workflowDelaySteps"
+                value={option}
                 checked={checked}
                 disabled={!checked && selected.length >= 3}
                 onChange={() => onChange(option)}
@@ -199,9 +218,11 @@ function Question({ title, children, help }: { title: string; children: ReactNod
 }
 
 export default function SurveyPage() {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [discipline, setDiscipline] = useState("");
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
   const [delaySteps, setDelaySteps] = useState<string[]>([]);
   const [followUpInterview, setFollowUpInterview] = useState("");
   const [earlyAccess, setEarlyAccess] = useState("");
@@ -215,6 +236,7 @@ export default function SurveyPage() {
   const showContact = followUpInterview === "Yes" || earlyAccess === "Yes" || earlyAccess === "Maybe";
 
   useEffect(() => {
+    setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
 
@@ -228,69 +250,109 @@ export default function SurveyPage() {
     );
   }
 
+  function validateCurrentStep() {
+    const panel = panelRef.current;
+    if (!panel) return false;
+
+    const requiredGroup = panel.querySelector<HTMLElement>("[data-required-group='true']");
+    if (requiredGroup && !requiredGroup.querySelector<HTMLInputElement>("input[type='checkbox']:checked, input[type='radio']:checked")) {
+      setError("Please select at least one option before continuing.");
+      return false;
+    }
+
+    const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[data-required-field='true']"));
+    for (const field of fields) {
+      if (!field.value.trim()) {
+        setError("Please answer this question before continuing.");
+        field.focus();
+        return false;
+      }
+      if (!field.checkValidity()) {
+        setError(field.validationMessage || "Please enter a valid answer.");
+        field.focus();
+        return false;
+      }
+    }
+
+    setError("");
+    return true;
+  }
+
   const questions: ReactNode[] = [
     <Question title="What is your current role or job title?">
-      <input name="jobTitle" required className={inputClass} placeholder="e.g., Senior Structural Engineer, Project Manager, Process Engineer, Drafter" />
+      <RequiredInput name="jobTitle" placeholder="e.g., Senior Structural Engineer, Project Manager, Process Engineer, Drafter" />
     </Question>,
     <Question title="Which discipline or role best describes your work?">
-      <select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className={inputClass} required>
-        <option value="" disabled>Select from the list</option>
-        {disciplines.map((d) => <option key={d}>{d}</option>)}
-      </select>
+      <RequiredSelect name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)}>
+        {disciplines.map((item) => <option key={item}>{item}</option>)}
+      </RequiredSelect>
     </Question>,
     <Question title="How many years of professional experience do you have?">
-      <select name="experience" className={inputClass}><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–20 years</option><option>More than 20 years</option></select>
+      <RequiredSelect name="experience" defaultValue="">
+        <option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–20 years</option><option>More than 20 years</option>
+      </RequiredSelect>
     </Question>,
     <Question title="Which project sectors have you worked in during the past 12 months?"><CheckboxGroup options={sectors} name="sectors" /></Question>,
-    <Question title="Roughly what percentage of your work is in each selected sector?"><textarea name="sectorSplit" rows={5} className={inputClass} placeholder="Example: 40% commercial, 30% residential, 20% transportation, 10% other" /></Question>,
+    <Question title="Roughly what percentage of your work is in each selected sector?"><RequiredTextarea name="sectorSplit" rows={5} placeholder="Example: 40% commercial, 30% residential, 20% transportation, 10% other" /></Question>,
     <Question title="At which project stages are you most often involved?"><CheckboxGroup options={projectStages} name="projectStages" /></Question>,
-    <Question title="What percentage of your projects involve existing buildings, facilities, or infrastructure?"><input name="existingProjectPercent" type="range" min="0" max="100" step="10" className="w-full" /><div className="mt-2 flex justify-between text-sm text-slate-500"><span>0%</span><span>50%</span><span>100%</span></div></Question>,
+    <Question title="What percentage of your projects involve existing buildings, facilities, or infrastructure?"><input name="existingProjectPercent" type="range" min="0" max="100" step="10" defaultValue="50" className="w-full" /><div className="mt-2 flex justify-between text-sm text-slate-500"><span>0%</span><span>50%</span><span>100%</span></div></Question>,
     <Question title="How do you usually receive information for existing-condition projects?"><CheckboxGroup options={existingFormats} name="existingFormats" /></Question>,
-    <Question title="How reliable are the existing drawings you receive?"><select name="drawingReliability" className={inputClass}><option>Usually accurate and complete</option><option>Mostly usable, but require cleanup or verification</option><option>Often incomplete, outdated, or inconsistent</option><option>Frequently poor quality or difficult to interpret</option><option>No existing drawings are usually available</option></select></Question>,
-    <Question title="What are the most common issues with existing information?"><textarea name="existingIssues" rows={6} className={inputClass} placeholder="Low-resolution scans, missing dimensions, outdated revisions, no scale, inconsistent layers, unclear symbols..." /></Question>,
-    <Question title="Please walk us through your actual workflow." help="Describe what you do from receiving source information until your first usable deliverable is ready."><textarea name="workflowNarrative" rows={8} className={inputClass} /></Question>,
+    <Question title="How reliable are the existing drawings you receive?">
+      <RequiredSelect name="drawingReliability" defaultValue=""><option>Usually accurate and complete</option><option>Mostly usable, but require cleanup or verification</option><option>Often incomplete, outdated, or inconsistent</option><option>Frequently poor quality or difficult to interpret</option><option>No existing drawings are usually available</option></RequiredSelect>
+    </Question>,
+    <Question title="What are the most common issues with existing information?"><RequiredTextarea name="existingIssues" rows={6} placeholder="Low-resolution scans, missing dimensions, outdated revisions, no scale, inconsistent layers, unclear symbols..." /></Question>,
+    <Question title="Please walk us through your actual workflow." help="Describe what you do from receiving source information until your first usable deliverable is ready."><RequiredTextarea name="workflowNarrative" rows={8} /></Question>,
     <Question title={`Which activities are part of your ${discipline ? discipline.toLowerCase() : "discipline-specific"} workflow?`}><CheckboxGroup options={taskOptions} name="disciplineTasks" /></Question>,
-    <Question title="Which activities take the largest share of project time?"><textarea name="taskTimeShare" rows={6} className={inputClass} placeholder="List the activity and approximate percentage." /></Question>,
-    <Question title="Which activities are mostly manual?"><textarea name="taskManualShare" rows={6} className={inputClass} placeholder="Estimate the manual share from 0% to 100%." /></Question>,
-    <Question title="Which activities would be most valuable to automate?"><textarea name="taskAutomationValue" rows={6} className={inputClass} placeholder="Rate your top choices from 1 to 5." /></Question>,
-    <Question title="Which calculation software or tools do you use during this process?" help={calculationHelp}><textarea name="calculationTools" rows={5} className={inputClass} placeholder="Enter the calculation, analysis, modeling, checking, or review tools you use." /></Question>,
-    <Question title="Which drafting software or tools do you use during this process?" help={draftingExamples}><textarea name="draftingTools" rows={5} className={inputClass} placeholder="Enter the drafting, CAD, BIM, or detailing tools you use." /></Question>,
+    <Question title="Which activities take the largest share of project time?"><RequiredTextarea name="taskTimeShare" rows={6} placeholder="List the activity and approximate percentage." /></Question>,
+    <Question title="Which activities are mostly manual?"><RequiredTextarea name="taskManualShare" rows={6} placeholder="Estimate the manual share from 0% to 100%." /></Question>,
+    <Question title="Which activities would be most valuable to automate?"><RequiredTextarea name="taskAutomationValue" rows={6} placeholder="Rate your top choices from 1 to 5." /></Question>,
+    <Question title="Which calculation software or tools do you use during this process?" help={calculationHelp}><RequiredTextarea name="calculationTools" rows={5} placeholder="Enter the calculation, analysis, modeling, checking, or review tools you use." /></Question>,
+    <Question title="Which drafting software or tools do you use during this process?" help={draftingExamples}><RequiredTextarea name="draftingTools" rows={5} placeholder="Enter the drafting, CAD, BIM, or detailing tools you use." /></Question>,
     <Question title="Which three steps in your workflow cause the most delays, rework, or frustration?"><LimitedCheckboxGroup options={workflowDelayOptions} selected={delaySteps} onChange={toggleDelayStep} /></Question>,
-    <Question title="When you receive only a PDF, scan, image, or hand sketch, what do you do first?"><textarea name="firstStepFromRaster" rows={6} className={inputClass} /></Question>,
-    <Question title="Which elements do you identify, trace, redraw, or re-enter manually?"><textarea name="manualElements" rows={6} className={inputClass} placeholder="Grids, levels, walls, columns, beams, rooms, equipment, ducts, pipes, cables, text, dimensions..." /></Question>,
-    <Question title="Have you used automated software, AI tools, services, or outsourcing for drawing conversion or interpretation?"><select name="usedCurrentSolution" className={inputClass}><option>No</option><option>Yes, regularly</option><option>Yes, occasionally</option><option>Tested one but stopped using it</option></select></Question>,
-    <Question title="Which automated products or services did you use, and what worked or failed?"><textarea name="currentSolutions" rows={7} className={inputClass} placeholder="Please include product or company names when possible." /></Question>,
-    <Question title="What is the biggest uncertainty or risk when starting an existing-condition project?"><textarea name="existingRisk" rows={6} className={inputClass} /></Question>,
-    <Question title="What currently prevents or slows down automation in your workflow?" help="Select all barriers that apply to your team or organization."><CheckboxGroup options={automationBarriers} name="automationBarriers" /><textarea name="automationBarrierDetails" rows={4} className={`${inputClass} mt-5`} placeholder="Please add any context or describe other barriers." /></Question>,
-    <Question title="What file or model usually starts your discipline-specific design work?"><select name="startingInput" className={inputClass}>{existingFormats.map((f) => <option key={f}>{f}</option>)}</select></Question>,
-    <Question title="Before starting design, what preparation is usually required?"><textarea name="inputPreparation" rows={6} className={inputClass} placeholder="Cleaning backgrounds, setting scale, recreating grids and levels, tracing geometry, checking revisions..." /></Question>,
-    <Question title="How do you currently transfer information between your software tools?"><textarea name="currentDataTransfer" rows={6} className={inputClass} /></Question>,
-    <Question title="Would you be open to a 30–45 minute follow-up interview?"><select name="followUpInterview" value={followUpInterview} onChange={(e) => setFollowUpInterview(e.target.value)} className={inputClass}><option value="">Select an answer</option><option>Yes</option><option>No</option></select></Question>,
-    <Question title="Would you like early free access to test the product?"><select name="earlyAccess" value={earlyAccess} onChange={(e) => setEarlyAccess(e.target.value)} className={inputClass}><option value="">Select an answer</option><option>Yes</option><option>Maybe</option><option>No</option></select><p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">Selected participants may receive complimentary early access when the pilot is available. Participation is optional and creates no purchase or investment commitment.</p></Question>,
+    <Question title="When you receive only a PDF, scan, image, or hand sketch, what do you do first?"><RequiredTextarea name="firstStepFromRaster" rows={6} /></Question>,
+    <Question title="Which elements do you identify, trace, redraw, or re-enter manually?"><RequiredTextarea name="manualElements" rows={6} placeholder="Grids, levels, walls, columns, beams, rooms, equipment, ducts, pipes, cables, text, dimensions..." /></Question>,
+    <Question title="Have you used automated software, AI tools, services, or outsourcing for drawing conversion or interpretation?">
+      <RequiredSelect name="usedCurrentSolution" defaultValue=""><option>No</option><option>Yes, regularly</option><option>Yes, occasionally</option><option>Tested one but stopped using it</option></RequiredSelect>
+    </Question>,
+    <Question title="Which automated products or services did you use, and what worked or failed?"><RequiredTextarea name="currentSolutions" rows={7} placeholder="If none, enter N/A." /></Question>,
+    <Question title="What is the biggest uncertainty or risk when starting an existing-condition project?"><RequiredTextarea name="existingRisk" rows={6} /></Question>,
+    <Question title="What currently prevents or slows down automation in your workflow?" help="Select all barriers that apply to your team or organization."><CheckboxGroup options={automationBarriers} name="automationBarriers" /><RequiredTextarea name="automationBarrierDetails" rows={4} className="mt-5" placeholder="Please add context; enter N/A if there is nothing else to add." /></Question>,
+    <Question title="What file or model usually starts your discipline-specific design work?">
+      <RequiredSelect name="startingInput" defaultValue="">{existingFormats.map((item) => <option key={item}>{item}</option>)}</RequiredSelect>
+    </Question>,
+    <Question title="Before starting design, what preparation is usually required?"><RequiredTextarea name="inputPreparation" rows={6} placeholder="Cleaning backgrounds, setting scale, recreating grids and levels, tracing geometry, checking revisions..." /></Question>,
+    <Question title="How do you currently transfer information between your software tools?"><RequiredTextarea name="currentDataTransfer" rows={6} /></Question>,
+    <Question title="Would you be open to a 30–45 minute follow-up interview?">
+      <RequiredSelect name="followUpInterview" value={followUpInterview} onChange={(e) => setFollowUpInterview(e.target.value)}><option>Yes</option><option>No</option></RequiredSelect>
+    </Question>,
+    <Question title="Would you like early free access to test the product?">
+      <RequiredSelect name="earlyAccess" value={earlyAccess} onChange={(e) => setEarlyAccess(e.target.value)}><option>Yes</option><option>Maybe</option><option>No</option></RequiredSelect>
+      <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">Selected participants may receive complimentary early access when the pilot is available. Participation is optional and creates no purchase or investment commitment.</p>
+    </Question>,
     ...(showContact ? [
       <Question title="How may we contact you?" help="Fields marked with * are required.">
         <div className="space-y-4">
-          <input name="contactName" value={contactName} onChange={(e) => setContactName(e.target.value)} className={inputClass} placeholder="Full name *" required />
-          <input name="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} className={inputClass} placeholder="Company name *" required />
-          <input name="contactEmail" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} type="email" className={inputClass} placeholder="Email *" required />
+          <RequiredInput name="contactName" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Full name *" />
+          <RequiredInput name="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company name *" />
+          <RequiredInput name="contactEmail" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} type="email" placeholder="Email *" />
           <input name="contactPhone" type="tel" className={inputClass} placeholder="Phone number (optional)" />
-          <select name="preferredContactMethod" value={preferredContactMethod} onChange={(e) => setPreferredContactMethod(e.target.value)} className={inputClass} required>
-            <option value="" disabled>Preferred contact method *</option>
-            <option>Email</option>
-            <option>Phone</option>
-            <option>Google Meet</option>
-            <option>Microsoft Teams</option>
-            <option>Zoom</option>
-            <option>Other</option>
-          </select>
+          <RequiredSelect name="preferredContactMethod" value={preferredContactMethod} onChange={(e) => setPreferredContactMethod(e.target.value)}>
+            <option>Email</option><option>Phone</option><option>Google Meet</option><option>Microsoft Teams</option><option>Zoom</option><option>Other</option>
+          </RequiredSelect>
         </div>
       </Question>,
     ] : []),
-    <Question title="Anything else you would like us to understand?"><textarea name="finalComments" rows={7} className={inputClass} /></Question>,
+    <Question title="Anything else you would like us to understand?"><RequiredTextarea name="finalComments" rows={7} placeholder="Enter N/A if you have nothing else to add." /></Question>,
   ];
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function goNext() {
+    if (!validateCurrentStep()) return;
+    setStep((current) => Math.min(questions.length - 1, current + 1));
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!validateCurrentStep()) return;
     setSubmitted(true);
   }
 
@@ -306,10 +368,6 @@ export default function SurveyPage() {
   }
 
   const progress = Math.round(((step + 1) / questions.length) * 100);
-  const contactStep = showContact ? questions.length - 2 : -1;
-  const nextDisabled =
-    (step === 1 && !discipline) ||
-    (step === contactStep && (!contactName.trim() || !companyName.trim() || !contactEmail.trim() || !preferredContactMethod));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 pb-40 text-slate-900">
@@ -320,15 +378,14 @@ export default function SurveyPage() {
             <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
           </div>
         </header>
-        <form onSubmit={submit}>
-          {questions.map((question, index) => (
-            <div key={index} className={index === step ? "block" : "hidden"}>{question}</div>
-          ))}
+        <form onSubmit={submit} noValidate>
+          <div ref={panelRef}>{questions[step]}</div>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700">{error}</p>}
           <div className="sticky bottom-4 z-20 mt-6 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
             <div className="flex gap-3">
               <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
               {step < questions.length - 1 ? (
-                <button type="button" onClick={() => setStep((current) => Math.min(questions.length - 1, current + 1))} disabled={nextDisabled} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+                <button type="button" onClick={goNext} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
               ) : (
                 <button type="submit" className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>
               )}
