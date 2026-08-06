@@ -147,6 +147,8 @@ const calculationExamples: Record<string, string> = {
 const draftingExamples = "Examples: AutoCAD, Revit, MicroStation, Civil 3D, Tekla Structures, Advance Steel, Plant 3D, SolidWorks, Archicad";
 const inputClass = "w-full rounded-xl border border-slate-300 px-4 py-3";
 
+type Percentages = Record<string, number>;
+
 function RequiredInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} data-required-field="true" className={`${inputClass} ${props.className ?? ""}`} />;
 }
@@ -175,6 +177,75 @@ function CheckboxGroup({ options, name }: { options: string[]; name: string }) {
             <span>{option}</span>
           </label>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function PercentageCheckboxGroup({
+  options,
+  name,
+  percentages,
+  onChange,
+  help,
+}: {
+  options: string[];
+  name: string;
+  percentages: Percentages;
+  onChange: (next: Percentages) => void;
+  help: string;
+}) {
+  const selected = Object.keys(percentages);
+  const total = selected.reduce((sum, option) => sum + (percentages[option] || 0), 0);
+
+  function toggle(option: string) {
+    if (option in percentages) {
+      const next = { ...percentages };
+      delete next[option];
+      onChange(next);
+    } else {
+      onChange({ ...percentages, [option]: 0 });
+    }
+  }
+
+  function setPercentage(option: string, value: string) {
+    const parsed = Number(value);
+    onChange({ ...percentages, [option]: Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 0 });
+  }
+
+  return (
+    <div data-percentage-group="true" data-total={total} data-selected-count={selected.length}>
+      <p className="mb-4 text-sm text-slate-500">{help}</p>
+      <div className="space-y-3">
+        {options.map((option) => {
+          const checked = option in percentages;
+          return (
+            <div key={option} className="rounded-xl border border-slate-200 bg-white p-3">
+              <label className="flex items-start gap-3 text-sm text-slate-700">
+                <input type="checkbox" name={name} value={option} checked={checked} onChange={() => toggle(option)} className="mt-1" />
+                <span className="font-medium">{option}</span>
+              </label>
+              {checked && (
+                <div className="mt-3 flex items-center gap-3 pl-7">
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    step="1"
+                    value={percentages[option] || ""}
+                    onChange={(event) => setPercentage(option, event.target.value)}
+                    className="w-28 rounded-lg border border-slate-300 px-3 py-2"
+                    aria-label={`${option} percentage`}
+                  />
+                  <span className="text-sm text-slate-500">%</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className={`mt-4 rounded-xl p-3 text-sm font-semibold ${total === 100 ? "bg-green-50 text-green-700" : "bg-slate-100 text-slate-700"}`}>
+        Total: {total}% {total === 100 ? "✓" : "— must equal 100%"}
       </div>
     </div>
   );
@@ -224,6 +295,8 @@ export default function SurveyPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [delaySteps, setDelaySteps] = useState<string[]>([]);
+  const [sectorPercentages, setSectorPercentages] = useState<Percentages>({});
+  const [stagePercentages, setStagePercentages] = useState<Percentages>({});
   const [followUpInterview, setFollowUpInterview] = useState("");
   const [earlyAccess, setEarlyAccess] = useState("");
   const [contactName, setContactName] = useState("");
@@ -253,6 +326,20 @@ export default function SurveyPage() {
   function validateCurrentStep() {
     const panel = panelRef.current;
     if (!panel) return false;
+
+    const percentageGroup = panel.querySelector<HTMLElement>("[data-percentage-group='true']");
+    if (percentageGroup) {
+      const selectedCount = Number(percentageGroup.dataset.selectedCount || 0);
+      const total = Number(percentageGroup.dataset.total || 0);
+      if (selectedCount === 0) {
+        setError("Please select at least one option before continuing.");
+        return false;
+      }
+      if (total !== 100) {
+        setError("Please enter percentages for the selected options so the total equals 100%.");
+        return false;
+      }
+    }
 
     const requiredGroup = panel.querySelector<HTMLElement>("[data-required-group='true']");
     if (requiredGroup && !requiredGroup.querySelector<HTMLInputElement>("input[type='checkbox']:checked, input[type='radio']:checked")) {
@@ -292,9 +379,24 @@ export default function SurveyPage() {
         <option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–20 years</option><option>More than 20 years</option>
       </RequiredSelect>
     </Question>,
-    <Question title="Which project sectors have you worked in during the past 12 months?"><CheckboxGroup options={sectors} name="sectors" /></Question>,
-    <Question title="Roughly what percentage of your work is in each selected sector?"><RequiredTextarea name="sectorSplit" rows={5} placeholder="Example: 40% commercial, 30% residential, 20% transportation, 10% other" /></Question>,
-    <Question title="At which project stages are you most often involved?"><CheckboxGroup options={projectStages} name="projectStages" /></Question>,
+    <Question title="Which project sectors have you worked in during the past 24 months?">
+      <PercentageCheckboxGroup
+        options={sectors}
+        name="sectors"
+        percentages={sectorPercentages}
+        onChange={setSectorPercentages}
+        help="For each selected sector, enter the approximate percentage of your work. The total should equal 100%."
+      />
+    </Question>,
+    <Question title="At which project stages are you most often involved?">
+      <PercentageCheckboxGroup
+        options={projectStages}
+        name="projectStages"
+        percentages={stagePercentages}
+        onChange={setStagePercentages}
+        help="For each selected project stage, enter the approximate percentage of your work. The total should equal 100%."
+      />
+    </Question>,
     <Question title="What percentage of your projects involve existing buildings, facilities, or infrastructure?"><input name="existingProjectPercent" type="range" min="0" max="100" step="10" defaultValue="50" className="w-full" /><div className="mt-2 flex justify-between text-sm text-slate-500"><span>0%</span><span>50%</span><span>100%</span></div></Question>,
     <Question title="How do you usually receive information for existing-condition projects?"><CheckboxGroup options={existingFormats} name="existingFormats" /></Question>,
     <Question title="How reliable are the existing drawings you receive?">
