@@ -290,7 +290,7 @@ function Question({ title, children, help }: { title: string; children: ReactNod
 }
 
 export default function SurveyPage() {
-  const [discipline, setDiscipline] = useState("Structural Engineering");
+  const [discipline, setDiscipline] = useState("");
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
 
@@ -304,7 +304,7 @@ export default function SurveyPage() {
 
   const questions: ReactNode[] = [
     <Question title="What is your current role or job title?"><input name="jobTitle" required className={inputClass} placeholder="e.g., Senior Structural Engineer, Project Manager, Process Engineer, Drafter" /></Question>,
-    <Question title="Which discipline or role best describes your work?"><select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className={inputClass}>{disciplines.map((d) => <option key={d}>{d}</option>)}</select></Question>,
+    <Question title="Which discipline or role best describes your work?"><select name="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)} className={inputClass} required><option value="" disabled>Select from the list</option>{disciplines.map((d) => <option key={d} value={d}>{d}</option>)}</select></Question>,
     <Question title="How many years of professional experience do you have?"><select name="experience" className={inputClass}><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–20 years</option><option>More than 20 years</option></select></Question>,
     <Question title="Which project sectors have you worked in during the past 12 months?"><CheckboxGroup options={sectors} name="sectors" /></Question>,
     <Question title="Roughly what percentage of your work is in each selected sector?"><textarea name="sectorSplit" rows={5} className={inputClass} placeholder="Example: 40% commercial, 30% residential, 20% transportation, 10% other" /></Question>,
@@ -314,7 +314,7 @@ export default function SurveyPage() {
     <Question title="How reliable are the existing drawings you receive?"><select name="drawingReliability" className={inputClass}><option>Usually accurate and complete</option><option>Mostly usable, but require cleanup or verification</option><option>Often incomplete, outdated, or inconsistent</option><option>Frequently poor quality or difficult to interpret</option><option>No existing drawings are usually available</option></select></Question>,
     <Question title="What are the most common issues with existing information?"><textarea name="existingIssues" rows={6} className={inputClass} placeholder="Low-resolution scans, missing dimensions, outdated revisions, no scale, inconsistent layers, unclear symbols..." /></Question>,
     <Question title="Please walk us through your actual workflow." help="Describe what you do from receiving source information until your first usable deliverable is ready."><textarea name="workflowNarrative" rows={8} className={inputClass} /></Question>,
-    <Question title={`Which activities are part of your ${discipline.toLowerCase()} workflow?`}><CheckboxGroup options={taskOptions} name="disciplineTasks" /></Question>,
+    <Question title={`Which activities are part of your ${discipline ? discipline.toLowerCase() : "selected discipline"} workflow?`}><CheckboxGroup options={taskOptions} name="disciplineTasks" /></Question>,
     <Question title="Which activities take the largest share of project time?"><textarea name="taskTimeShare" rows={6} className={inputClass} placeholder="List the activity and approximate percentage." /></Question>,
     <Question title="Which activities are mostly manual?"><textarea name="taskManualShare" rows={6} className={inputClass} placeholder="Estimate the manual share from 0% to 100%." /></Question>,
     <Question title="Which activities would be most valuable to automate?"><textarea name="taskAutomationValue" rows={6} className={inputClass} placeholder="Rate your top choices from 1 to 5." /></Question>,
@@ -366,6 +366,7 @@ export default function SurveyPage() {
   }
 
   const progress = Math.round(((step + 1) / questions.length) * 100);
+  const nextDisabled = step === 1 && !discipline;
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 pb-40 text-slate-900">
@@ -384,7 +385,7 @@ export default function SurveyPage() {
             <div className="flex gap-3">
               <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
               {step < questions.length - 1 ? (
-                <button type="button" onClick={() => setStep((current) => Math.min(questions.length - 1, current + 1))} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
+                <button type="button" disabled={nextDisabled} onClick={() => setStep((current) => Math.min(questions.length - 1, current + 1))} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
               ) : (
                 <button type="submit" className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>
               )}
