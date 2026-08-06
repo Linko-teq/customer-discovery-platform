@@ -205,6 +205,10 @@ export default function SurveyPage() {
   const [delaySteps, setDelaySteps] = useState<string[]>([]);
   const [followUpInterview, setFollowUpInterview] = useState("");
   const [earlyAccess, setEarlyAccess] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [preferredContactMethod, setPreferredContactMethod] = useState("");
 
   const taskOptions = useMemo(() => disciplineTasks[discipline] ?? disciplineTasks.Other, [discipline]);
   const calculationHelp = calculationExamples[discipline] ?? calculationExamples.Other;
@@ -264,16 +268,20 @@ export default function SurveyPage() {
     <Question title="Would you be open to a 30–45 minute follow-up interview?"><select name="followUpInterview" value={followUpInterview} onChange={(e) => setFollowUpInterview(e.target.value)} className={inputClass}><option value="">Select an answer</option><option>Yes</option><option>No</option></select></Question>,
     <Question title="Would you like early free access to test the product?"><select name="earlyAccess" value={earlyAccess} onChange={(e) => setEarlyAccess(e.target.value)} className={inputClass}><option value="">Select an answer</option><option>Yes</option><option>Maybe</option><option>No</option></select><p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">Selected participants may receive complimentary early access when the pilot is available. Participation is optional and creates no purchase or investment commitment.</p></Question>,
     ...(showContact ? [
-      <Question title="How may we contact you?" help="Please provide your details so we can follow up about an interview or early access.">
+      <Question title="How may we contact you?" help="Fields marked with * are required.">
         <div className="space-y-4">
-          <input name="contactName" className={inputClass} placeholder="Full name" required />
-          <input name="companyName" className={inputClass} placeholder="Company name" />
-          <input name="contactEmail" type="email" className={inputClass} placeholder="Work email" required />
-          <input name="contactPhone" type="tel" className={inputClass} placeholder="Phone number" />
-          <select name="preferredContactMethod" className={inputClass} required>
-            <option value="">Preferred contact method</option>
+          <input name="contactName" value={contactName} onChange={(e) => setContactName(e.target.value)} className={inputClass} placeholder="Full name *" required />
+          <input name="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} className={inputClass} placeholder="Company name *" required />
+          <input name="contactEmail" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} type="email" className={inputClass} placeholder="Email *" required />
+          <input name="contactPhone" type="tel" className={inputClass} placeholder="Phone number (optional)" />
+          <select name="preferredContactMethod" value={preferredContactMethod} onChange={(e) => setPreferredContactMethod(e.target.value)} className={inputClass} required>
+            <option value="" disabled>Preferred contact method *</option>
             <option>Email</option>
             <option>Phone</option>
+            <option>Google Meet</option>
+            <option>Microsoft Teams</option>
+            <option>Zoom</option>
+            <option>Other</option>
           </select>
         </div>
       </Question>,
@@ -298,7 +306,10 @@ export default function SurveyPage() {
   }
 
   const progress = Math.round(((step + 1) / questions.length) * 100);
-  const nextDisabled = step === 1 && !discipline;
+  const contactStep = showContact ? questions.length - 2 : -1;
+  const nextDisabled =
+    (step === 1 && !discipline) ||
+    (step === contactStep && (!contactName.trim() || !companyName.trim() || !contactEmail.trim() || !preferredContactMethod));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 pb-40 text-slate-900">
