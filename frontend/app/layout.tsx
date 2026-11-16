@@ -7,10 +7,9 @@ import SurveyPersistenceBridge from "./components/survey-persistence-bridge";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const COMPANY_HOME = "https://www.linkoteq.com/";
 
 export const metadata: Metadata = {
-  title: "LinkoTech | Customer Discovery",
+  title: "Linkoteq | Customer Discovery",
   description: "Customer discovery research for engineering workflows and drawing intelligence.",
 };
 
