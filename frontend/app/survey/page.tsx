@@ -292,6 +292,8 @@ export default function SurveyPage() {
   const panelRef = useRef<HTMLDivElement>(null);
   const [discipline, setDiscipline] = useState("");
   const [step, setStep] = useState(0);
+  const sending = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [delaySteps, setDelaySteps] = useState<string[]>([]);
@@ -452,10 +454,34 @@ export default function SurveyPage() {
     setStep((current) => Math.min(questions.length - 1, current + 1));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending.current) return;
+    if (step !== questions.length - 1) return goNext();
     if (!validateCurrentStep()) return;
-    setSubmitted(true);
+
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const answers: Record<string, unknown> = Object.fromEntries(data);
+    for (const field of Array.from(form.querySelectorAll<HTMLInputElement>('input[type="checkbox"][name]'))) {
+      answers[field.name] = data.getAll(field.name);
+    }
+    sending.current = true;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...answers, sectorPercentages, stagePercentages }),
+      });
+      if (!response.ok || (await response.json())?.ok !== true) throw new Error("Not saved");
+      setSubmitted(true);
+    } catch {
+      setError("We could not confirm that your answers were saved. Please try again.");
+    } finally {
+      sending.current = false;
+      setSaving(false);
+    }
   }
 
   if (submitted) {
@@ -481,15 +507,29 @@ export default function SurveyPage() {
           </div>
         </header>
         <form onSubmit={submit} noValidate>
-          <div ref={panelRef}>{questions[step]}</div>
+          {questions.map((question, index) => (
+            <div
+              key={index === questions.length - 1 ? "comments" : index}
+              hidden={index !== step}
+              ref={index === step ? panelRef : undefined}
+            >
+              {question}
+            </div>
+          ))}
+          {step === questions.length - 1 && (
+            <p className="mt-4 text-sm text-slate-600">
+              Submitting saves your answers for Linkoteq product research.
+              {showContact && " We will use your contact details only for the follow-up or early access you selected."}
+            </p>
+          )}
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700">{error}</p>}
           <div className="sticky bottom-4 z-20 mt-6 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
             <div className="flex gap-3">
-              <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
+              <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={saving || step === 0} className="min-w-24 rounded-xl border border-slate-300 px-5 py-3 font-semibold disabled:opacity-40">Back</button>
               {step < questions.length - 1 ? (
-                <button type="button" onClick={goNext} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
+                <button key="next" type="button" onClick={goNext} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Next</button>
               ) : (
-                <button type="submit" className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Submit survey</button>
+                <button type="submit" disabled={saving} className="flex-1 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">{saving ? "Saving…" : "Submit survey"}</button>
               )}
             </div>
           </div>
