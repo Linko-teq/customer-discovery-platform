@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ error: "Survey submissions are disabled in preview." }, { status: 403 });
+  }
   try {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
@@ -13,6 +16,12 @@ export async function POST(request: Request) {
     }
 
     const response = (await request.json()) as Record<string, unknown>;
+
+    if (response.followUpInterview !== "Yes" && response.earlyAccess !== "Yes" && response.earlyAccess !== "Maybe") {
+      for (const key of ["contactName", "companyName", "contactEmail", "contactPhone", "preferredContactMethod"]) {
+        delete response[key];
+      }
+    }
 
     const insertResponse = await fetch(`${supabaseUrl}/rest/v1/survey_responses`, {
       method: "POST",
@@ -36,8 +45,7 @@ export async function POST(request: Request) {
     });
 
     if (!insertResponse.ok) {
-      const details = await insertResponse.text();
-      console.error("Supabase survey insert failed", insertResponse.status, details);
+      console.error("Supabase survey insert failed", insertResponse.status);
       return NextResponse.json(
         { error: "Could not save the survey response." },
         { status: 502 },
@@ -45,8 +53,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.error("Survey submission failed", error);
+  } catch {
+    console.error("Survey submission failed");
     return NextResponse.json(
       { error: "Could not save the survey response." },
       { status: 500 },
